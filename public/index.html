@@ -103,6 +103,50 @@
     </style>
   </head>
   <body>
+    <div
+      id="authBar"
+      style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 10px 0;
+      "
+    >
+      <span id="userEmail" style="color: white"></span>
+      <div>
+        <button
+          id="loginBtn"
+          onclick="showLogin()"
+          style="
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: none;
+            background: #a855f7;
+            color: white;
+            cursor: pointer;
+          "
+        >
+          Login
+        </button>
+        <button
+          id="logoutBtn"
+          onclick="logout()"
+          style="
+            display: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: none;
+            background: #ef4444;
+            color: white;
+            cursor: pointer;
+          "
+        >
+          Log Out
+        </button>
+      </div>
+    </div>
     <h1>🎬 Movie Explorer</h1>
 
     <div class="search">
