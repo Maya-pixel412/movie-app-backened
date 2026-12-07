@@ -363,7 +363,11 @@
           "
         >
           <label><input type="checkbox" checked /> Remember me</label
-          ><span>Forgot Password?</span>
+          ><span
+            onclick="forgotPassword()"
+            style="cursor: pointer; color: #a78bfa"
+            >Forgot Password?</span
+          >
         </div>
         <button
           onclick="doLogin()"
@@ -409,6 +413,20 @@
       }
       function closeLogin() {
         document.getElementById("loginModal").style.display = "none";
+      }
+      async function forgotPassword() {
+        const email = prompt("Enter your email:");
+        if (!email) return;
+        const newPass = prompt("Enter your NEW password (6+ letters):");
+        if (!newPass) return;
+        const r = await fetch("/api/auth/reset-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, newPassword: newPass }),
+        });
+        const d = await r.json();
+        if (d.error) alert(d.error);
+        else alert("Password changed! Now login with your NEW password.");
       }
       async function doLogin() {
         const email = document.getElementById("loginEmail").value;
