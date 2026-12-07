@@ -294,5 +294,197 @@
 
       loadPopular();
     </script>
+    <div
+      id="loginModal"
+      style="
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 999;
+        align-items: center;
+        justify-content: center;
+      "
+    >
+      <div
+        style="
+          width: 340px;
+          padding: 30px;
+          border-radius: 20px;
+          background: rgba(255, 255, 255, 0.1);
+          border: 1px solid rgba(255, 255, 255, 0.4);
+          backdrop-filter: blur(15px);
+          box-shadow: 0 0 40px #a855f7;
+          text-align: center;
+          color: white;
+        "
+      >
+        <h2 style="margin: 0 0 20px">Login</h2>
+        <p style="text-align: left; margin: 0">Email</p>
+        <input
+          id="loginEmail"
+          type="email"
+          placeholder="✉️ Email"
+          style="
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            margin: 5px 0 15px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid white;
+            color: white;
+            outline: none;
+          "
+        />
+        <p style="text-align: left; margin: 0">Password</p>
+        <input
+          id="loginPassword"
+          type="password"
+          placeholder="🔒 Password"
+          style="
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            margin: 5px 0 10px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid white;
+            color: white;
+            outline: none;
+          "
+        />
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 15px;
+          "
+        >
+          <label><input type="checkbox" checked /> Remember me</label
+          ><span>Forgot Password?</span>
+        </div>
+        <button
+          onclick="doLogin()"
+          style="
+            width: 100%;
+            padding: 12px;
+            border-radius: 20px;
+            border: none;
+            background: white;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+          "
+        >
+          Login
+        </button>
+        <p style="margin-top: 12px; font-size: 13px">
+          Don't have an account?
+          <span
+            onclick="doRegister()"
+            style="color: #a5f3fc; cursor: pointer; text-decoration: underline"
+            >Register</span
+          >
+        </p>
+        <p id="loginMsg" style="color: #fda4af; font-size: 13px"></p>
+        <p
+          onclick="closeLogin()"
+          style="
+            cursor: pointer;
+            font-size: 12px;
+            color: #ccc;
+            margin-top: 10px;
+          "
+        >
+          ✖️ Close
+        </p>
+      </div>
+    </div>
+
+    <script>
+      function showLogin() {
+        document.getElementById("loginModal").style.display = "flex";
+      }
+      function closeLogin() {
+        document.getElementById("loginModal").style.display = "none";
+      }
+      async function doLogin() {
+        const email = document.getElementById("loginEmail").value;
+        const pass = document.getElementById("loginPassword").value;
+        const msg = document.getElementById("loginMsg");
+        if (!email || !pass) {
+          msg.innerText = "Please fill email + password";
+          return;
+        }
+        msg.innerText = "Checking...";
+        try {
+          const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password: pass }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            msg.innerText = data.error || "Login failed";
+            return;
+          }
+          localStorage.setItem("movieToken", data.token);
+          localStorage.setItem("movieUser", data.email);
+          msg.innerText = "";
+          closeLogin();
+          updateAuthBar();
+        } catch (e) {
+          msg.innerText = "Server error, try again";
+        }
+      }
+      async function doRegister() {
+        const email = document.getElementById("loginEmail").value;
+        const pass = document.getElementById("loginPassword").value;
+        const msg = document.getElementById("loginMsg");
+        if (!email || !pass) {
+          msg.innerText = "Type email + password, then tap Register";
+          return;
+        }
+        msg.innerText = "Creating account...";
+        try {
+          const res = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password: pass }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            msg.innerText = data.error || "Register failed";
+            return;
+          }
+          msg.innerText = "Account created! Now tap Login";
+        } catch (e) {
+          msg.innerText = "Server error, try again";
+        }
+      }
+      function logout() {
+        localStorage.removeItem("movieToken");
+        localStorage.removeItem("movieUser");
+        updateAuthBar();
+      }
+      function updateAuthBar() {
+        const user = localStorage.getItem("movieUser");
+        const emailEl = document.getElementById("userEmail");
+        const loginBtn = document.getElementById("loginBtn");
+        const logoutBtn = document.getElementById("logoutBtn");
+        if (user) {
+          if (emailEl) emailEl.innerText = "👋 " + user;
+          if (loginBtn) loginBtn.style.display = "none";
+          if (logoutBtn) logoutBtn.style.display = "inline-block";
+        } else {
+          if (emailEl) emailEl.innerText = "";
+          if (loginBtn) loginBtn.style.display = "inline-block";
+          if (logoutBtn) logoutBtn.style.display = "none";
+        }
+      }
+      updateAuthBar();
+    </script>
   </body>
 </html>
