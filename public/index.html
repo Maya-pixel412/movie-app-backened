@@ -1,0 +1,254 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Movie Explorer</title>
+    <style>
+      body {
+        font-family: Arial;
+        background: #111;
+        color: #fff;
+        margin: 0;
+        padding: 20px;
+      }
+      h1 {
+        text-align: center;
+      }
+      .search {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
+      }
+      input {
+        padding: 12px;
+        width: 300px;
+        border-radius: 8px;
+        border: none;
+        font-size: 16px;
+      }
+      button {
+        padding: 12px 18px;
+        border: none;
+        border-radius: 8px;
+        background: #e50914;
+        color: #fff;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      button:hover {
+        opacity: 0.85;
+      }
+      .nav {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+      .nav button {
+        background: #333;
+      }
+      #movies {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: #222;
+        border-radius: 10px;
+        overflow: hidden;
+        cursor: pointer;
+      }
+      .card img {
+        width: 100%;
+        height: 270px;
+        object-fit: cover;
+      }
+      .card div {
+        padding: 10px;
+      }
+      .card h3 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .card p {
+        margin: 5px 0 0;
+        color: #aaa;
+        font-size: 13px;
+      }
+      #modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.85);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      #modalContent {
+        background: #222;
+        padding: 20px;
+        border-radius: 12px;
+        max-width: 500px;
+        width: 100%;
+        max-height: 90vh;
+        overflow: auto;
+      }
+      #modalContent img {
+        width: 100%;
+        border-radius: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🎬 Movie Explorer</h1>
+
+    <div class="search">
+      <input id="searchInput" placeholder="Search movies... e.g. batman" />
+      <button onclick="searchMovies()">Search</button>
+    </div>
+
+    <div class="nav">
+      <button onclick="loadPopular()">Popular</button>
+      <button onclick="getFavs()">My Favorites ❤️</button>
+      <button onclick="showHistory()">History</button>
+      <button onclick="clearHistory()">Clear History</button>
+    </div>
+
+    <div id="movies"></div>
+
+    <div id="modal" onclick="if (event.target === this) closeModal();">
+      <div id="modalContent"></div>
+    </div>
+
+    <script>
+      const IMG = "https://image.tmdb.org/t/p/w500";
+      let currentMovies = [];
+
+      async function loadPopular() {
+        const res = await fetch("/api/movies/popular");
+        const data = await res.json();
+        currentMovies = data.results || [];
+        render(currentMovies, "Popular Movies");
+      }
+
+      async function searchMovies() {
+        const q = document.getElementById("searchInput").value.trim();
+        if (!q) return loadPopular();
+        saveHistory(q);
+        const res = await fetch(
+          "/api/movies/search?q=" + encodeURIComponent(q),
+        );
+        const data = await res.json();
+        currentMovies = data.results || [];
+        render(currentMovies, `Results for "${q}"`);
+      }
+
+      function render(list, title) {
+        var box = document.getElementById("movies");
+        if (!list.length) {
+          box.innerHTML = "<h2>" + title + " - No results</h2>";
+          return;
+        }
+        var html = "<h2 style='grid-column:1/-1'>" + title + "</h2>";
+        for (var i = 0; i < list.length; i++) {
+          var m = list[i];
+          var img = m.poster_path
+            ? IMG + m.poster_path
+            : "https://via.placeholder.com/300x450?text=No+Image";
+          html +=
+            "<div class='card' onclick='showDetails(" +
+            m.id +
+            ")'><img src='" +
+            img +
+            "'><div><h3>" +
+            m.title +
+            "</h3><p>" +
+            m.vote_average +
+            " | " +
+            (m.release_date || "") +
+            "</p></div></div>";
+        }
+        box.innerHTML = html;
+      }
+
+      async function showDetails(id) {
+        const res = await fetch("/api/movies/" + id);
+        const m = await res.json();
+        const favs = getFavsList();
+        const isFav = favs.some((f) => f.id === m.id);
+        document.getElementById("modalContent").innerHTML = `
+    <img src="${m.poster_path ? IMG + m.poster_path : ""}">
+    <h2>${m.title}</h2>
+    <p>⭐ ${m.vote_average} | 📅 ${m.release_date} | ⏱️ ${m.runtime} min</p>
+    <p>${m.overview || "No overview"}</p>
+    <button onclick="toggleFav(${m.id}, '${m.title.replace(/'/g, "")}')">${isFav ? "Remove from Favorites" : "Add to Favorites ❤️"}</button>
+    <button style="background:#333;margin-left:10px" onclick="closeModal()">Close</button>`;
+        document.getElementById("modal").style.display = "flex";
+      }
+
+      function closeModal() {
+        document.getElementById("modal").style.display = "none";
+      }
+
+      function getFavsList() {
+        return JSON.parse(localStorage.getItem("favs") || "[]");
+      }
+
+      function toggleFav(id, title) {
+        let favs = getFavsList();
+        const movie = currentMovies.find((m) => m.id === id) || { id, title };
+        if (favs.some((f) => f.id === id)) {
+          favs = favs.filter((f) => f.id !== id);
+        } else {
+          favs.push(movie);
+        }
+        localStorage.setItem("favs", JSON.stringify(favs));
+        closeModal();
+        alert("Favorites updated!");
+      }
+
+      function getFavs() {
+        const favs = getFavsList();
+        currentMovies = favs;
+        render(favs, "My Favorites ❤️");
+      }
+
+      function saveHistory(q) {
+        let h = JSON.parse(localStorage.getItem("history") || "[]");
+        h = [q, ...h.filter((x) => x !== q)].slice(0, 10);
+        localStorage.setItem("history", JSON.stringify(h));
+      }
+
+      function showHistory() {
+        const h = JSON.parse(localStorage.getItem("history") || "[]");
+        const box = document.getElementById("movies");
+        if (!h.length) {
+          box.innerHTML = "<h2>No history yet</h2>";
+          return;
+        }
+        box.innerHTML =
+          "<h2 style='grid-column:1/-1'>Search History</h2>" +
+          h
+            .map(function (q) {
+              return;
+              "<button onclick=\"document.getElementById('searchInput').value='" +
+                q +
+                "';searchMovies()\">" +
+                q +
+                "</button>";
+            })
+            .join("");
+      }
+
+      function clearHistory() {
+        localStorage.removeItem("history");
+        showHistory();
+      }
+
+      loadPopular();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head><title>Movie Details</title></head>
+<body style="background:#141414; color:white; font-family:Arial; padding:20px;">
+<button onclick="history.back()" style="background:#f5c518; border:none; padding:10px 20px; border-radius:8px; cursor:pointer;">← Back</button>
+<div id="details" style="margin-top:20px;"></div>
+<script>
+const API_KEY = "a6aa6c7e19bc17fb92dc5bc3cb642ef3";
+async function load(){
+  let id = new URLSearchParams(location.search).get("id");
+  let res = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${API_KEY}&append_to_response=credits,videos`);
+  let m = await res.json();
+  document.getElementById('details').innerHTML = `
+    <div style="display:flex; gap:20px; flex-wrap:wrap;">
+      <img src="https://image.tmdb.org/t/p/w500${m.poster_path}" style="width:300px; border-radius:10px;">
+      <div style="max-width:600px;">
+        <h1>${m.title} (${m.release_date.slice(0,4)})</h1>
+        <p>⭐ ${m.vote_average} | ⏱️ ${m.runtime} mins | ${m.genres.map(g=>g.name).join(", ")}</p>
+        <p>${m.overview}</p>
+        <h3>Cast</h3>
+        <p>${m.credits.cast.slice(0,5).map(c=>c.name).join(", ")}</p>
+        <button onclick="alert('Added to Watchlist!')" style="background:#f5c518; padding:10px 20px; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">+ Watchlist</button>
+      </div>
+    </div>`;
+}
+load();
+</script>
+</body>
+</html>
